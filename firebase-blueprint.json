@@ -1,0 +1,55 @@
+{
+  "entities": {
+    "tutor": {
+      "title": "Tutor",
+      "description": "A tutor profile in the marketplace.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The Firebase Auth UID of the tutor." },
+        "name": { "type": "string", "description": "Full name of the tutor." },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "photoUrl": { "type": "string", "format": "uri" },
+        "bio": { "type": "string" },
+        "subjects": { "type": "array", "items": { "type": "string" } },
+        "experience": { "type": "string" },
+        "qualifications": { "type": "string" },
+        "location": { "type": "string", "description": "City or area (e.g., Dhaka, Chittagong)." },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "salary": { "type": "number", "description": "Expected monthly salary in BDT." },
+        "rating": { "type": "number" },
+        "isVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "subjects", "location", "salary"]
+    },
+    "tuitionRequirement": {
+      "title": "Tuition Requirement",
+      "description": "A request posted by a student or guardian.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The Firebase Auth UID of the poster." },
+        "studentName": { "type": "string" },
+        "subject": { "type": "string" },
+        "class": { "type": "string" },
+        "location": { "type": "string" },
+        "budget": { "type": "number" },
+        "daysPerWeek": { "type": "number" },
+        "contactPhone": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "subject", "class", "location", "budget"]
+    }
+  },
+  "firestore": {
+    "/tutors/{tutorId}": {
+      "schema": "tutor",
+      "description": "Collection of available tutors."
+    },
+    "/requirements/{requirementId}": {
+      "schema": "tuitionRequirement",
+      "description": "Collection of student tuition requirements."
+    }
+  }
+}

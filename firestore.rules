@@ -1,0 +1,126 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: tutors
+// Document ID: {tutorId}
+// Fields:
+//   - uid: string (required) - Auth UID
+//   - name: string (required)
+//   - email: string (required)
+//   - phone: string
+//   - photoUrl: string
+//   - bio: string
+//   - subjects: list (required)
+//   - experience: string
+//   - qualifications: string
+//   - location: string (required)
+//   - gender: string
+//   - salary: number (required)
+//   - rating: number
+//   - isVerified: bool
+//   - createdAt: timestamp
+//
+// Collection: requirements
+// Document ID: {requirementId}
+// Fields:
+//   - uid: string (required) - Auth UID
+//   - studentName: string
+//   - subject: string (required)
+//   - class: string (required)
+//   - location: string (required)
+//   - budget: number (required)
+//   - daysPerWeek: number
+//   - contactPhone: string
+//   - description: string
+//   - createdAt: timestamp
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "fazleluhanishizan@gmail.com" && request.auth.token.email_verified == true));
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidTutor(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.subjects is list && data.subjects.size() > 0 &&
+             data.location is string && data.location.size() > 0 &&
+             data.salary is number && data.salary >= 0;
+    }
+
+    function isValidRequirement(data) {
+      return data.subject is string && data.subject.size() > 0 &&
+             data.class is string && data.class.size() > 0 &&
+             data.location is string && data.location.size() > 0 &&
+             data.budget is number && data.budget >= 0;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /tutors/{tutorId} {
+      allow read: if true; // Publicly searchable
+      allow create: if isAuthenticated() && 
+                      request.auth.uid == request.resource.data.uid &&
+                      isValidTutor(request.resource.data);
+      allow update: if isAdmin() || (isAuthenticated() && 
+                      request.auth.uid == resource.data.uid &&
+                      request.auth.uid == request.resource.data.uid &&
+                      isValidTutor(request.resource.data));
+      allow delete: if isAdmin() || (isAuthenticated() && request.auth.uid == resource.data.uid);
+    }
+
+    match /requirements/{requirementId} {
+      allow read: if true; // Publicly searchable
+      allow create: if isAuthenticated() && 
+                      request.auth.uid == request.resource.data.uid &&
+                      isValidRequirement(request.resource.data);
+      allow update: if isAdmin() || (isAuthenticated() && 
+                      request.auth.uid == resource.data.uid &&
+                      request.auth.uid == request.resource.data.uid &&
+                      isValidRequirement(request.resource.data));
+      allow delete: if isAdmin() || (isAuthenticated() && request.auth.uid == resource.data.uid);
+    }
+
+    match /users/{userId} {
+      allow read, write: if isAdmin() || isOwner(userId);
+    }
+  }
+}

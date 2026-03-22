@@ -1,0 +1,5 @@
+{
+  "name": "Tutor Dinajpur",
+  "description": "The leading home tutor marketplace in Dinajpur, connecting expert local tutors with students.",
+  "requestFramePermissions": ["geolocation"]
+}
